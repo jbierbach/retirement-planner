@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retirement planner</title>
+<meta name="claude:search" content="A personal retirement planner in the spirit of ProjectionLab: type in balances, salaries, Social Security, pensions and spending, and it projects every year of the plan with federal and state tax, required minimum distributions and Medicare IRMAA, plus an employer pension with reductions for starting early and Wisconsin or flat-rate state tax. It compares Roth conversion strategies such as filling the 22% bracket, runs market simulations for a success rate, and shows stacked balance charts and a year-by-year table.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0d0f">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#22282d);--ink:light-dark(#0b0d0f,#eef1f3);
+--mute:light-dark(#4a545c,#9aa5ae);--line:light-dark(#b9c2c9,#363d43);--field:light-dark(#ffffff,#0f1214);
+--red:light-dark(#e8251a,#ff4a3d);--c-pre:light-dark(#1d262d,#dfe5ea);--c-tx:light-dark(#66727c,#8e9aa4);
+--c-cash:light-dark(#aeb8c0,#4b545b);--c-roth:var(--red);--dk:#0b0d0f;--on-dk:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:20px}
+h2{font-size:clamp(22px,3vw,30px);margin-bottom:10px}
+h3{font-size:18px;margin:28px 0 8px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(16px,3vw);background:var(--dk);color:var(--on-dk);border-bottom:1px solid var(--line)}
+.top h1{margin-right:auto}
+.top select,.top button{background:transparent;color:var(--on-dk);border-color:#ffffff66}
+.top select{min-height:44px;border-radius:6px;padding:0 10px;border:1px solid #ffffff66;max-width:220px}
+.top select option{color:#000;background:#fff}
+.plans{display:flex;flex-wrap:wrap;gap:8px}
+#saveSt{font-size:13px;opacity:.8;width:100%}
+.tabs{display:flex;gap:4px;padding:0 max(16px,3vw);background:var(--panel);overflow-x:auto;position:sticky;top:0;z-index:5}
+.tabs button{border:0;border-radius:0;background:none;border-bottom:3px solid transparent;white-space:nowrap;padding:0 12px;flex:none}
+.tabs button[aria-selected=true]{border-bottom-color:var(--red);font-weight:600}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr)}
+aside{background:var(--panel);padding:16px max(16px,3vw) 40px;display:none}
+main{padding:20px max(16px,3vw) 48px;display:block}
+main>section{display:none}
+body[data-tab=inputs] aside{display:block}
+body[data-tab=inputs] main{display:none}
+body[data-tab=overview] section[data-p=overview],body[data-tab=roth] section[data-p=roth],body[data-tab=years] section[data-p=years]{display:block}
+@media(min-width:1000px){
+ .wrap{grid-template-columns:380px minmax(0,1fr);background:linear-gradient(90deg,var(--panel) 380px,var(--bg) 380px)}
+ aside{display:block;height:calc(100vh - 44px);position:sticky;top:44px;overflow-y:auto}
+ .tabs button[data-t=inputs]{display:none}
+ #saveSt{width:auto}
+}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 18px}
+legend{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;font-size:17px;padding:0 0 6px}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.fl>span:first-child{color:var(--mute)}
+.fl input,.fl select{width:100%;min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.inp{position:relative;display:block}
+.inp.pre input{padding-left:22px}.inp.pre::before{content:"$";position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.inp.suf input{padding-right:26px}.inp.suf::after{content:"%";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.ck{grid-template-columns:auto 1fr;cursor:pointer}.ck input{width:22px;min-height:22px;height:22px;accent-color:var(--red)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.ev{display:grid;grid-template-columns:80px minmax(0,1fr) 120px 44px;gap:6px;margin:6px 0}
+.ev input{min-height:44px;font-size:16px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--field);width:100%}
+.ev button{padding:0}
+.bar-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tog{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);cursor:pointer;min-height:44px}
+.tog input{width:20px;height:20px;accent-color:var(--red)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:0;background:var(--panel);border-radius:10px;overflow:hidden}
+.readout{padding:22px 22px 24px;background:var(--dk);color:var(--on-dk)}
+.readout .k{margin:0 0 6px;font-size:14px;opacity:.75}
+.big{font-size:clamp(34px,5vw,52px)}
+.big.bad{color:var(--red)}
+.readout p#hsub{margin:12px 0 0;font-size:15px;opacity:.85;max-width:44ch}
+.strips{display:grid;grid-template-columns:minmax(0,1fr)}
+.strip{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.strip:last-child{border-bottom:0}
+.strip span{color:var(--mute);font-size:15px}
+.strip b{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(20px,2.4vw,26px);font-weight:600;white-space:nowrap}
+@media(min-width:720px){.hero{grid-template-columns:40% minmax(0,1fr)}}
+.chart{margin-top:26px}
+svg.c{width:100%;display:block;overflow:visible}
+svg.c text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+svg.c .lab{font-size:13px;font-weight:600}
+svg.c .grid{stroke:var(--line);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:0 0 6px}.legend i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px}.legend i.ln{height:3px;background:var(--red);vertical-align:3px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.strat{display:grid;gap:10px;margin:16px 0}
+.srow{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr) auto;gap:12px;align-items:center}
+.srow .nm{font-size:15px}
+.srow .nm small{display:block;color:var(--mute);font-size:13px}
+.track{height:30px;background:var(--panel);border-radius:4px;position:relative}
+.fill{height:100%;background:var(--c-tx);border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:var(--bg);font-size:13px;font-weight:600;white-space:nowrap;min-width:fit-content}
+.srow.best .fill{background:var(--red);color:#fff}
+.srow.mine .nm{font-weight:600}
+.srow button{min-height:36px;font-size:14px}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) auto}.srow .track{grid-column:1/-1;grid-row:2}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--panel);font-weight:600;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+tr.short td{color:var(--red)}
+tr.ret td{border-top:2px solid var(--ink)}
+.ovl{position:fixed;inset:0;background:color-mix(in srgb,#000 55%,transparent);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.ovl.on{display:flex}
+.box{background:var(--bg);border-radius:10px;padding:20px;max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.box textarea{width:100%;min-height:200px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--field);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.callout{background:var(--panel);border-radius:10px;padding:18px 20px;margin-top:8px}
+.callout p{margin:6px 0 0;max-width:70ch}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .3s}}
+</style>
+</head>
+<body data-tab="overview">
+<header class="top">
+  <h1>Retirement planner</h1>
+  <div class="plans">
+    <label class="vh" for="planSel">Plan</label>
+    <select id="planSel"></select>
+    <button id="bNew" type="button">Copy plan</button>
+    <button id="bDel" type="button">Delete</button>
+    <button id="bBackup" type="button">Backup</button>
+  </div>
+  <span id="saveSt">Loading…</span>
+</header>
+<nav class="tabs" id="tabs">
+  <button type="button" data-t="inputs">Inputs</button>
+  <button type="button" data-t="overview">Overview</button>
+  <button type="button" data-t="roth">Roth conversions</button>
+  <button type="button" data-t="years">Years</button>
+</nav>
+<div class="wrap">
+  <aside id="aside"><div id="form"></div></aside>
+  <main id="main">
+    <div class="bar-top">
+      <label class="tog" for="real"><input type="checkbox" id="real" checked> Show in today's dollars</label>
+      <span class="note" id="sampleNote"></span>
+    </div>
+    <section data-p="overview">
+      <div class="hero">
+        <div class="readout"><p class="k" id="hk">This plan</p><p class="big" id="hl">…</p><p id="hsub"></p></div>
+        <div class="strips" id="figs"></div>
+      </div>
+      <div class="chart">
+        <h3>Balances by account</h3>
+        <svg class="c" id="cBal" role="img" aria-label="Balances by account over time"></svg>
+        <p class="note">Shaded areas use your average return. Dashed lines show the total in a bad market run (10th percentile) and a good one (90th).</p>
+      </div>
+      <div id="penBox"></div>
+      <div class="chart">
+        <h3>Where each year's spending money comes from</h3>
+        <p class="legend"><i style="background:var(--c-pre)"></i>Salary after payroll tax <i style="background:var(--c-tx)"></i>Social Security <i style="background:var(--c-cash)"></i>Firm plan / pension <i style="background:var(--ink)"></i>Required distributions <i style="background:var(--c-roth)"></i>Savings and one-time money <i class="ln"></i>Spending</p>
+        <svg class="c" id="cFlow" role="img" aria-label="Income sources each year"></svg>
+      </div>
+    </section>
+    <section data-p="roth">
+      <h2 id="rothHl">…</h2>
+      <p class="note" id="rothSub"></p>
+      <div class="strat" id="strat"></div>
+      <h3>Taxable income each year against the bracket tops</h3>
+      <p class="note">This chart shows the strategy currently set under Inputs. Press Use on a row above to see it here.</p>
+      <svg class="c" id="cTax" role="img" aria-label="Ordinary taxable income each year with bracket limits"></svg>
+      <div class="callout">
+        <b>How the comparison works</b>
+        <p>Each strategy runs the same plan with your average return. "Fill the 22% bracket" converts just enough pre-tax money each year, between the ages you set under Inputs, to bring ordinary taxable income to the top of that bracket. Conversion tax is paid from cash and brokerage first. The winner leaves the most for you and your heirs after tax, with pre-tax money counted at your heirs' tax rate. Converting usually helps most in the gap years between retiring and Social Security and RMDs, and before one spouse dies and the survivor files single.</p>
+      </div>
+    </section>
+    <section data-p="years">
+      <div class="scroll"><table id="tbl"></table></div>
+    </section>
+    <p class="note" style="margin-top:28px">Estimates only, not tax or investment advice. Federal figures are 2026 law (about), indexed by your inflation rate. Pre-tax accounts are tracked for each spouse, with RMDs on each one's age and a spousal rollover at the first death. Pre-tax money taken before 59½ pays the 10% penalty unless the Rule of 55 applies; the plan spends penalty-free money first and Roth last. Social Security uses each full retirement age, spousal and survivor top-ups and the earnings test; benefits held back by the earnings test are not credited back later. Brokerage dividends and cash interest are taxed each year, along with the 3.8% net investment income tax and the 0.9% additional Medicare tax. Returns are the same every year in the main projection; the simulations vary them.</p>
+  </main>
+</div>
+<div class="ovl" id="ovl" role="dialog" aria-modal="true" aria-labelledby="bkT">
+  <div class="box">
+    <h2 id="bkT">Backup and restore</h2>
+    <p class="note">Copy this text and keep it somewhere safe. To restore, paste a backup in the box and press Load.</p>
+    <label class="vh" for="bkTxt">Backup text</label>
+    <textarea id="bkTxt" spellcheck="false"></textarea>
+    <div class="row">
+      <button type="button" id="bkCopy" class="pri">Copy</button>
+      <button type="button" id="bkLoad">Load pasted backup</button>
+      <button type="button" id="bkClose">Close</button>
+    </div>
+    <p class="note" id="bkMsg"></p>
+  </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date(), thisYear=now.getFullYear();
+
+/* ---------- 2026 federal tax figures (indexed by inflation after 2026) ---------- */
+const BR={mfj:[[24800,.10],[100800,.12],[211400,.22],[403550,.24],[512450,.32],[768700,.35],[Infinity,.37]],
+ single:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]]};
+const STD={mfj:32200,single:16100}, ADD65={mfj:1650,single:2050};
+const LTCG={mfj:[98900,613700],single:[49450,545500]};
+const SSB={mfj:[32000,44000],single:[25000,34000]};
+const IRM={mfj:[218000,274000,342000,410000,750000],single:[109000,137000,171000,205000,500000]};
+const IRMB=[81.2,202.9,324.6,446.3,487.0], IRMD=[14.5,37.5,60.4,83.3,91.0];
+const ULT=[27.4,26.5,25.5,24.6,23.7,22.9,22.0,21.1,20.2,19.4,18.5,17.7,16.8,16.0,15.2,14.4,13.7,12.9,12.2,11.5,10.8,10.1,9.5,8.9,8.4,7.8,7.3,6.8,6.4,6.0,5.6,5.2,4.9,4.6,4.3,4.1,3.9,3.7,3.5,3.4,3.3,3.1,3.0,2.9,2.8,2.7,2.5,2.3,2.0];
+const rmdAge=by=>by<=1950?72:by<=1959?73:75;
+/* Wisconsin, tax year 2026 (2025 Act 15 rates; brackets and standard deduction indexed after 2026 by your inflation rate) */
+const WIB={mfj:[[20150,.035],[69260,.044],[443630,.053],[Infinity,.0765]],single:[[15110,.035],[51950,.044],[332720,.053],[Infinity,.0765]]};
+const WISD={mfj:[25840,29030,.19778],single:[13960,20120,.12]};
+function wiTax(wagi,fs,ix,nPpl,n65,n67,retInc){
+  // retirement income subtraction for 67+: $24,000 each, $48,000 if both spouses are 67+ (not indexed)
+  const sub=Math.min(retInc,24000*n67);
+  const agi=Math.max(0,wagi-sub);
+  const [mx,st,rt]=WISD[fs];
+  const sd=Math.max(0,mx*ix-rt*Math.max(0,agi-st*ix));
+  const ti=Math.max(0,agi-sd-700*nPpl-250*n65);
+  let tax=0,prev=0;
+  for(const [top,r] of WIB[fs]){const t=top*ix;if(ti>prev)tax+=(Math.min(ti,t)-prev)*r;if(ti<=t)break;prev=t;}
+  return tax;
+}
+const penFactor=n=>n.startAge<n.fullAge?Math.max(0,1-n.reduce/100*(n.fullAge-n.startAge)):1;
+const bracketTop=(fs,rate)=>(BR[fs].find(b=>b[1]===rate)||BR[fs][2])[0];
+
+function fed(ord,lt,ss,fs,n65,ix,yr){
+  const [b1,b2]=SSB[fs], prov=ord+lt+ss/2;
+  const tss=prov<=b1?0:prov<=b2?Math.min(.5*ss,.5*(prov-b1)):Math.min(.85*ss,.85*(prov-b2)+Math.min(.5*ss,.5*(b2-b1)));
+  const agi=ord+lt+tss;
+  let ded=(STD[fs]+ADD65[fs]*n65)*ix;
+  if(yr<=2028&&n65){const lim=fs==='mfj'?150000:75000;ded+=Math.max(0,6000*n65-.06*Math.max(0,agi-lim));}
+  const ti=Math.max(0,agi-ded), oti=Math.max(0,ti-lt);
+  let tax=0,prev=0,marg=.10;
+  for(const [top,r] of BR[fs]){const t=top*ix;if(oti>prev){tax+=(Math.min(oti,t)-prev)*r;marg=r;}if(oti<=t)break;prev=t;}
+  const z=LTCG[fs][0]*ix, f15=LTCG[fs][1]*ix;
+  const p15=Math.max(0,Math.min(ti,f15)-Math.max(oti,z)), p20=Math.max(0,ti-Math.max(oti,f15));
+  tax+=.15*p15+.2*p20;
+  return {tax,agi,ti,oti,marg,tss};
+}
+
+/* ---------- projection engine ---------- */
+const fraM=by=>by<=1954?792:by>=1960?804:792+(by-1954)*2;           // full retirement age in months
+const claimM=a=>Math.round(Math.min(70,Math.max(62,+a||67))*12);
+const ownF=(cm,fra)=>{const m=cm-fra;return m<0?1-(Math.min(36,-m)*5/9+Math.max(0,-m-36)*5/12)/100:1+m*(2/3)/100;};
+const sposF=(cm,fra)=>{const m=cm-fra;return m<0?1-(Math.min(36,-m)*25/36+Math.max(0,-m-36)*5/12)/100:1;};
+const fraTxt=by=>{const m=fraM(by);return `${Math.floor(m/12)}${m%12?` and ${m%12} months`:''}`;};
+function sim(P,rets){
+  const A=P.assume, inf=A.inflation/100, y0=P.startYear, C=P.conv;
+  const ppl=P.filing==='mfj'?[P.p1,P.p2]:[P.p1], two=ppl.length===2;
+  const endY=Math.max(...ppl.map(p=>p.birthYear+p.lifeExp));
+  let cash=P.acc.cash, tx=P.acc.taxable, basis=Math.min(P.acc.basis,P.acc.taxable), roth=P.acc.roth;
+  const pre=[P.acc.pretax,two?P.acc.pretax2:0];
+  const magi={}, rows=[]; let shortY=null, ltax=0;
+  const ssB=ppl.map(p=>p.ssPIA*12*ownF(claimM(p.ssAge),fraM(p.birthYear)));   // own benefit, today's $
+  for(let y=y0;y<=endY;y++){
+    const t=y-y0, f=(1+inf)**t, ix=(1+inf)**(y-2026);
+    const ages=ppl.map(p=>y-p.birthYear), alive=ppl.map((p,i)=>ages[i]<=p.lifeExp);
+    const nAlive=alive.filter(Boolean).length; if(!nAlive)break;
+    const fs=two&&nAlive===2?'mfj':'single';
+    const n65=ppl.filter((p,i)=>alive[i]&&ages[i]>=65).length;
+    // spousal rollover at the first death
+    if(two)for(let i=0;i<2;i++)if(!alive[i]&&alive[1-i]&&pre[i]>0){pre[1-i]+=pre[i];pre[i]=0;}
+    let wages=0,fica=0,anyWork=false,health=0;
+    const w=[0,0],preC=[0,0],match=[0,0];let rothC=0;
+    ppl.forEach((p,i)=>{
+      if(!alive[i])return;
+      if(ages[i]<p.retireAge){
+        anyWork=true;
+        w[i]=p.salary*(1+p.salaryGrowth/100)**t; preC[i]=Math.min(p.pretax401k*f,w[i]);
+        wages+=w[i];rothC+=Math.min(p.roth401k*f,w[i]-preC[i]);match[i]=p.match*f;
+        fica+=.062*Math.min(w[i],184500*ix)+.0145*w[i];
+      }else if(ages[i]<65)health+=P.spend.health*f;
+    });
+    fica+=.009*Math.max(0,wages-(fs==='mfj'?250000:200000));
+    // Social Security: own benefit, spousal top-up, survivor benefit, earnings test
+    const cut=y>=2034?1-A.ssCut/100:1;
+    const on=ppl.map((p,i)=>alive[i]?Math.min(1,Math.max(0,ages[i]+1-(+p.ssAge||67))):0);
+    let ss=0;
+    ppl.forEach((p,i)=>{
+      if(!on[i])return;
+      let b=ssB[i];
+      if(two){const o=1-i,q=ppl[o];
+        if(alive[o]){if(on[o]>0&&q.ssPIA/2>p.ssPIA)b+=(q.ssPIA/2-p.ssPIA)*12*sposF(claimM(p.ssAge),fraM(p.birthYear));}
+        else b=Math.max(b,ssB[o]);}
+      b*=f*cut;
+      if(w[i]>0&&ages[i]*12<fraM(p.birthYear))b=Math.max(0,b-Math.max(0,w[i]-24480*ix)/2);
+      ss+=b*on[i];
+    });
+    // firm plan / pension (yours)
+    let pen=0; const pa=y-P.p1.birthYear, Pn=P.pen;
+    if(Pn.amount>0&&pa>=Pn.startAge&&(!Pn.years||pa<Pn.startAge+Pn.years)){
+      const amt=Pn.amount*penFactor(Pn)*(1+Pn.cola/100)**(pa-Pn.startAge);
+      pen=alive[0]?amt:(two&&alive[1]?amt*(Pn.years?1:Pn.survivor/100):0);}
+    // spending and one-time events
+    let spend=(anyWork?P.spend.pre:P.spend.ret)*f;
+    if(two&&nAlive===1)spend*=P.spend.survivor/100;
+    spend+=health;
+    let evIn=0,evOut=0;
+    for(const e of P.events)if(+e.year===y){const v=(+e.amount||0)*f;if(v>0)evIn+=v;else evOut-=v;}
+    // IRMAA from MAGI two years back
+    let irm=0; const m=magi[y-2];
+    if(n65&&m!=null){const k=IRM[fs].filter(th=>m>th*ix).length;if(k)irm=n65*12*(IRMB[k-1]+IRMD[k-1])*ix;}
+    // RMDs, each person on their own age
+    const rmdI=[0,0];
+    ppl.forEach((p,i)=>{if(alive[i]&&pre[i]>0&&ages[i]>=rmdAge(p.birthYear))rmdI[i]=pre[i]/ULT[Math.min(120,ages[i])-72];});
+    const rmd=rmdI[0]+rmdI[1];
+    // investment income taxed every year
+    const interest=Math.max(0,cash)*A.cashRet/100, div=Math.max(0,tx)*A.divYield/100;
+    const ordBase=wages-preC[0]-preC[1]+pen+rmd+interest;
+    // Roth conversion, split by pre-tax balance
+    let conv=0; const avl=[0,1].map(i=>Math.max(0,pre[i]-rmdI[i])), availPre=avl[0]+avl[1];
+    if(C.mode!=='none'&&pa>=C.from&&pa<=C.to&&availPre>0){
+      if(C.mode==='fixed')conv=Math.min(C.amount*f,availPre);
+      else{const top=bracketTop(fs,+C.bracket)*ix;
+        if(fed(ordBase,div,ss,fs,n65,ix,y).oti<top){let lo=0,hi=availPre;
+          for(let k=0;k<40;k++){const mid=(lo+hi)/2;if(fed(ordBase+mid,div,ss,fs,n65,ix,y).oti<=top)lo=mid;else hi=mid;}conv=lo;}}
+    }
+    const convI=[0,1].map(i=>availPre?conv*avl[i]/availPre:0);
+    // 10% penalty under 59½ (half rate in the year you turn 59), Rule of 55 for 401(k)s
+    const penRate=ppl.map((p,i)=>{const a=ages[i];if(a>=60)return 0;
+      if(p.rule55&&p.retireAge>=55&&a>=p.retireAge)return 0;return a===59?.05:.10;}).concat([0]);
+    const av={cash:Math.max(0,cash),tx:Math.max(0,tx),p0:Math.max(0,avl[0]-convI[0]),p1:Math.max(0,avl[1]-convI[1]),roth:Math.max(0,roth)};
+    const okP=['p0','p1'].filter((k,i)=>!penRate[i]), badP=['p0','p1'].filter((k,i)=>penRate[i]);
+    const order=(A.order==='pretax'?['cash',...okP,'tx']:['cash','tx',...okP]).concat(badP,['roth']);
+    const gf=tx>0?Math.max(0,1-basis/tx):0;
+    const inflow=wages-preC[0]-preC[1]-rothC+ss+pen+rmd+evIn, out0=spend+evOut+fica+irm;
+    let W={cash:0,tx:0,p0:0,p1:0,roth:0,left:0},res,st=0,niit=0,p10=0,need=0,prevNeed=-1;
+    for(let k=0;k<40;k++){
+      const gain=W.tx*gf, lt=div+gain;
+      res=fed(ordBase+conv+W.p0+W.p1,lt,ss,fs,n65,ix,y);
+      niit=.038*Math.min(interest+lt,Math.max(0,res.agi-(fs==='mfj'?250000:200000)));
+      p10=W.p0*penRate[0]+W.p1*penRate[1];
+      const preOut=pen+rmd+conv+W.p0+W.p1;
+      if(A.stateMode==='wi'){
+        const n67=ppl.filter((p,i)=>alive[i]&&ages[i]>=67).length;
+        // Wisconsin: Social Security exempt, 30% of long-term gains excluded, dividends and interest fully taxed
+        st=wiTax(res.agi-res.tss-.3*gain,fs,ix,nAlive,n65,n67,pen+rmd+W.p0+W.p1+(A.wiConv?conv:0));
+      }else{
+        const nEx=ppl.filter((p,i)=>alive[i]&&ages[i]>=A.stateRetAge).length;
+        st=A.stateRate/100*Math.max(0,res.agi-(A.stateSS?0:res.tss)-A.stateDed*ix-Math.min(preOut,A.stateRetEx*ix*nEx));
+      }
+      need=out0+res.tax+niit+p10+st-inflow;
+      if(Math.abs(need-prevNeed)<0.5)break; prevNeed=need;
+      W={cash:0,tx:0,p0:0,p1:0,roth:0,left:Math.max(0,need)};
+      for(const key of order){const take=Math.min(W.left,av[key]);W[key]=take;W.left-=take;if(W.left<=0)break;}
+    }
+    const short=W.left>1?W.left:0; if(short&&shortY===null)shortY=y;
+    const surplus=need<0?-need:0;
+    // move money
+    cash-=W.cash;
+    if(tx>0)basis-=W.tx*basis/tx; tx-=W.tx;
+    for(let i=0;i<2;i++)pre[i]+=preC[i]+match[i]-rmdI[i]-convI[i]-W['p'+i];
+    roth+=conv+rothC-W.roth;
+    if(surplus){tx+=surplus;basis+=surplus;}
+    basis+=div;                                   // dividends reinvested
+    const r=rets?rets[t]:A.ret/100;
+    tx*=1+r;pre[0]*=1+r;pre[1]*=1+r;roth*=1+r;cash*=1+A.cashRet/100;
+    magi[y]=res.agi;
+    const fedAll=res.tax+niit+p10;
+    ltax+=(fedAll+st+irm)/f;
+    const preT=pre[0]+pre[1];
+    rows.push({y,ages,alive,wages,ss,pen,rmd,conv,W,wd:W.cash+W.tx+W.p0+W.p1+W.roth,spend:spend+evOut,evIn,
+      fed:fedAll,niit,p10,st,irm,fica,marg:res.marg,oti:res.oti,agi:res.agi,fs,ix,f,cash,tx,pre:preT,roth,nw:cash+tx+preT+roth,short,surplus,work:anyWork});
+  }
+  const L=rows[rows.length-1];
+  const estate=L?(L.cash+L.tx-Math.max(0,L.tx-basis)*.15+L.roth+L.pre*(1-A.heirRate/100))/L.f:0;
+  return {rows,shortY,ltax,estate,endY};
+}
+
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function monteCarlo(P,n){
+  const rnd=mulberry(20261221), mu=P.assume.ret/100, sd=P.assume.stdev/100;
+  const runs=[]; let ok=0, len=0;
+  for(let k=0;k<n;k++){
+    const rets=[];for(let i=0;i<120;i++){const u=1-rnd(),v=rnd();rets.push(Math.max(-.9,mu+sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)));}
+    const s=sim(P,rets); if(s.shortY===null)ok++;
+    runs.push(s.rows.map(r=>r.nw/r.f)); len=s.rows.length;
+  }
+  const pct=q=>Array.from({length:len},(_,i)=>{const col=runs.map(r=>r[i]).sort((a,b)=>a-b);return col[Math.floor(q*(col.length-1))];});
+  return {succ:ok/n,n,p10:pct(.1),p50:pct(.5),p90:pct(.9)};
+}
+function strategies(P){
+  const list=[{l:"Don't convert",c:{mode:'none'}}];
+  for(const b of [.12,.22,.24,.32])list.push({l:`Fill the ${Math.round(b*100)}% bracket`,c:{mode:'bracket',bracket:b}});
+  if(P.conv.mode==='fixed')list.push({l:`${fmtK(P.conv.amount)} a year`,c:{mode:'fixed',amount:P.conv.amount}});
+  for(const s of list){
+    const r=sim({...P,conv:{...P.conv,...s.c}},null);
+    Object.assign(s,{estate:r.estate,ltax:r.ltax,shortY:r.shortY,conv:r.rows.reduce((a,x)=>a+x.conv/x.f,0)});
+    s.mine=P.conv.mode===s.c.mode&&(s.c.mode!=='bracket'||+P.conv.bracket===s.c.bracket);
+  }
+  const best=list.reduce((a,b)=>b.estate>a.estate?b:a);best.best=true;
+  return list;
+}
+
+function penCompare(P){
+  const n=P.pen; if(!(n.amount>0))return null;
+  const out=[];
+  for(let a=Math.max(50,n.fullAge-8);a<=n.fullAge;a++){
+    const q={...n,startAge:a}, r=sim({...P,pen:q},null);
+    out.push({a,annual:n.amount*penFactor(q),estate:r.estate,shortY:r.shortY,mine:a===n.startAge});
+  }
+  const best=out.reduce((x,y)=>y.estate>x.estate?y:x);best.best=true;
+  return out;
+}
+/* ---------- formatting ---------- */
+function fmtK(v){const s=v<0?'-':'',a=Math.abs(v);
+  if(a>=1e6)return s+'$'+(a/1e6).toFixed(a>=1e8?0:a>=1e7?1:2).replace(/\.?0+$/,'')+'M';
+  if(a>=1e3)return s+'$'+Math.round(a/1e3)+'k';return s+'$'+Math.round(a);}
+const fmtFull=v=>Math.abs(v)<.5?'–':(v<0?'-$':'$')+Math.round(Math.abs(v)).toLocaleString('en-US');
+const fmtNum=v=>Math.round(+v||0).toLocaleString('en-US');
+
+/* ---------- plans and storage ---------- */
+const DEF=()=>({id:'p'+Math.random().toString(36).slice(2,9),name:'My plan',sample:true,
+  startYear:thisYear+(now.getMonth()>=10?1:0),filing:'mfj',
+  p1:{name:'You',birthYear:1966,retireAge:63,lifeExp:92,salary:140000,salaryGrowth:3,pretax401k:24500,roth401k:0,match:7000,ssPIA:3400,ssAge:67,rule55:false},
+  p2:{name:'Spouse',birthYear:1968,retireAge:62,lifeExp:95,salary:80000,salaryGrowth:3,pretax401k:12000,roth401k:0,match:3000,ssPIA:1500,ssAge:67,rule55:false},
+  acc:{cash:40000,taxable:300000,basis:180000,pretax:900000,pretax2:300000,roth:150000},
+  spend:{pre:110000,ret:100000,survivor:70,health:14000},
+  pen:{amount:40000,fullAge:65,startAge:63,reduce:6,years:0,cola:0,survivor:50},
+  assume:{inflation:2.5,ret:6.5,stdev:12,cashRet:3,divYield:1.5,stateMode:'wi',wiConv:false,stateRate:5,stateDed:0,stateSS:false,stateRetEx:0,stateRetAge:65,ssCut:0,heirRate:24,order:'standard'},
+  conv:{mode:'none',bracket:.22,amount:50000,from:63,to:72},
+  events:[{year:2030,label:'Replace car',amount:-45000},{year:2034,label:'Downsize home',amount:150000}]});
+function fillIn(d,s){for(const k in d){if(s[k]===undefined||s[k]===null)continue;
+  if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))fillIn(d[k],s[k]);else d[k]=s[k];}return d;}
+const norm=p=>{const had=p?.acc&&'pretax2' in p.acc, n=fillIn(DEF(),p);if(!had)n.acc.pretax2=0;return n;};
+
+const LS='retirement-planner-v1';
+let S, R=null, db=null, docPath=null, dbRead=false, unsub=null;
+const cur=()=>S.plans.find(p=>p.id===S.cur)||S.plans[0];
+const getP=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+const setP=(o,p,v)=>{const ks=p.split('.'),last=ks.pop();ks.reduce((a,k)=>a[k],o)[last]=v;};
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS));if(j?.plans?.length)return j;}catch(e){}return null;}
+function adopt(x){S={plans:x.plans.map(norm),cur:x.cur,savedAt:x.savedAt||0};if(!S.plans.some(p=>p.id===S.cur))S.cur=S.plans[0].id;}
+
+let saving=false, again=false, saveT;
+function status(t){$('saveSt').textContent=t;}
+function save(){
+  S.savedAt=Date.now();
+  try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}
+  if(!db||!dbRead){status(db?'Saved on this device. Connecting to your account…':'Saved on this device');return;}
+  if(saving){again=true;return;}
+  saving=true;status('Saving…');
+  db.doc(docPath).set(JSON.parse(JSON.stringify(S)))
+    .then(()=>status('Saved to your account. Opens the same on phone and computer.'))
+    .catch(()=>status('Saved on this device only. Could not reach your account.'))
+    .finally(()=>{saving=false;if(again){again=false;save();}});
+}
+function changed(){cur().sample=false;clearTimeout(saveT);saveT=setTimeout(save,700);schedule();}
+
+async function connectDb(){
+  if(!window.claude?.use){status('Saved on this device');return;}
+  try{
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!u){status('Saved on this device');return;}
+    const id=await u.id(); if(!id){status('Saved on this device');return;}
+    db=d;docPath='data/users/'+id+'/planner';
+    const tm=setTimeout(()=>{if(!dbRead)status('Saved on this device. Your account is slow to answer.');},10000);
+    unsub=db.doc(docPath).onSnapshot(snap=>{
+      if(!snap.exists&&snap.metadata?.fromCache)return;
+      clearTimeout(tm);
+      const first=!dbRead; dbRead=true;
+      if(snap.exists){const r=snap.data();
+        if(r?.plans?.length&&(r.savedAt||0)>(S.savedAt||0)){adopt(JSON.parse(JSON.stringify(r)));refreshAll();try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
+        else if(first&&(S.savedAt||0)>(r?.savedAt||0))save();
+        status('Saved to your account. Opens the same on phone and computer.');
+      }else if(first){ if(!cur().sample||S.plans.length>1)save(); else status('Your plan will save to your account once you change something.'); }
+    },()=>{clearTimeout(tm);status('Saved on this device only. Could not reach your account.');});
+  }catch(e){status('Saved on this device');}
+}
+
+/* ---------- inputs form ---------- */
+const PF=[['name','Name','text'],['birthYear','Birth year','int'],['retireAge','Retirement age','int'],['lifeExp','Plan to age','int'],
+ ['salary','Salary','$'],['salaryGrowth','Raises per year','%'],['pretax401k','Pre-tax 401(k) / 403(b) per year','$'],
+ ['roth401k','Roth 401(k) per year','$'],['match','Employer match per year','$'],['rule55','Rule of 55: no 10% penalty on 401(k) money if you leave work at 55 or later','chk'],
+ ['ssPIA','Social Security at full retirement age, per month','$'],['ssAge','Claim Social Security at age (62.5 works)','num']];
+const GROUPS=[
+ {t:'Plan',f:[['name','Plan name','text'],['startYear','First year projected','int'],['filing','Tax filing','sel',[['mfj','Married, joint'],['single','Single']]]]},
+ {t:'You',p:'p1',f:PF},
+ {t:'Spouse',p:'p2',f:PF,id:'gP2'},
+ {t:'Balances today',p:'acc',f:[['cash','Cash and savings','$'],['taxable','Brokerage (taxable)','$'],['basis','Brokerage cost basis','$'],
+   ['pretax','Your pre-tax: 401(k), 403(b), traditional IRA','$'],['pretax2',"Spouse's pre-tax accounts",'$'],['roth','Roth IRA and Roth 401(k), both of you','$']]},
+ {t:"Spending, in today's dollars",p:'spend',f:[['pre','Per year while working','$'],['ret','Per year in retirement','$'],
+   ['health','Extra health cover per retiree before 65','$'],['survivor','Spending after the first death','%']]},
+ {t:'Firm retirement plan or pension',p:'pen',id:'gPen',f:[['amount','Full benefit per year (0 if none)','$'],['fullAge','Full benefit at age','int'],
+   ['startAge','Start payments at your age','int'],['reduce','Reduction per year started early','%'],['years','Paid for how many years (0 = for life)','int'],
+   ['cola','Yearly increase','%'],['survivor','Survivor keeps (lifetime payments)','%']]},
+ {t:'Roth conversions',p:'conv',f:[['mode','Strategy','sel',[['none','None'],['bracket','Fill a tax bracket'],['fixed','Fixed amount each year']]],
+   ['bracket','Fill up to the top of','sel',[[.1,'10% bracket'],[.12,'12% bracket'],[.22,'22% bracket'],[.24,'24% bracket'],[.32,'32% bracket'],[.35,'35% bracket']]],
+   ['amount',"Amount per year (today's $)",'$'],['from','From your age','int'],['to','Through your age','int']]},
+ {t:'Assumptions',p:'assume',f:[['inflation','Inflation','%'],['ret','Average investment return','%'],['stdev','Return swing (std. deviation)','%'],
+   ['cashRet','Cash interest','%'],['divYield','Brokerage dividend yield','%'],
+   ['ssCut','Social Security cut from 2034','%'],['heirRate',"Heirs' tax rate on pre-tax money",'%'],
+   ['order','Spend from','sel',[['standard','Cash, brokerage, pre-tax, then Roth'],['pretax','Cash, pre-tax, brokerage, then Roth']]]]},
+ {t:'State income tax',p:'assume',id:'gState',f:[['stateMode','State','sel',[['wi','Wisconsin'],['flat','Another state (flat rate)']]],
+   ['wiConv','Count Roth conversions toward the 67+ retirement subtraction','chk'],['stateRate','Rate','%'],['stateDed','Deduction and exemptions','$'],['stateSS','State taxes Social Security','chk'],
+   ['stateRetEx','Retirement income exempt per person','$'],['stateRetAge','That exemption starts at age','int']]},
+];
+function fieldHTML(path,label,type,opts){
+  const id='f-'+path.replace(/\./g,'-');
+  if(type==='sel')return `<label class="fl" for="${id}" id="w-${id}"><span>${label}</span><select id="${id}" data-p="${path}" data-t="sel">${opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`;
+  if(type==='chk')return `<label class="fl ck" for="${id}" id="w-${id}"><input type="checkbox" id="${id}" data-p="${path}" data-t="chk"><span>${label}</span></label>`;
+  return `<label class="fl" for="${id}" id="w-${id}"><span>${label}</span><span class="inp ${type==='$'?'pre':type==='%'?'suf':''}"><input id="${id}" type="text" ${type==='text'?'':'inputmode="decimal"'} autocomplete="off" data-p="${path}" data-t="${type}"></span></label>`;
+}
+function buildForm(){
+  $('form').innerHTML=GROUPS.map(g=>`<fieldset${g.id?` id="${g.id}"`:''}><legend>${g.t}</legend>${g.f.map(f=>fieldHTML(g.p?g.p+'.'+f[0]:f[0],f[1],f[2],f[3])).join('')}${
+    g.p==='acc'?'<p class="hint">Cost basis is what you paid for the brokerage holdings; the rest is taxed as a capital gain when sold.</p>':
+    g.p==='pen'?'<p class="hint" id="penHint"></p>':
+    g.p==='p1'?'<p class="hint" id="ssHint1"></p>':g.p==='p2'?'<p class="hint" id="ssHint2"></p>':
+    g.id==='gState'?'<p class="hint" id="stHint"></p>':''}</fieldset>`).join('')+
+   `<fieldset><legend>One-time events</legend><p class="hint">Year, what it is, and the amount in today's dollars: minus for a cost, plus for money coming in.</p><div id="evs"></div><button type="button" id="evAdd">Add event</button></fieldset>`;
+}
+function fillForm(){
+  const P=cur();
+  for(const el of $('form').querySelectorAll('[data-p]')){
+    const v=getP(P,el.dataset.p),t=el.dataset.t;
+    if(t==='chk')el.checked=!!v;else if(t==='$')el.value=fmtNum(v);else el.value=String(v??'');
+  }
+  renderEvents();vis();
+}
+function vis(){
+  const P=cur();
+  $('gP2').style.display=P.filing==='mfj'?'':'none';
+  $('w-f-conv-bracket').style.display=P.conv.mode==='bracket'?'':'none';
+  $('w-f-conv-amount').style.display=P.conv.mode==='fixed'?'':'none';
+  for(const k of ['from','to'])$('w-f-conv-'+k).style.display=P.conv.mode==='none'?'none':'';
+  const n=P.pen, fct=penFactor(n);
+  $('penHint').textContent=n.amount>0?`Starting at ${n.startAge} pays ${fmtFull(n.amount*fct)} a year${fct<1?`, ${Math.round(fct*100)}% of the full benefit (${n.fullAge-n.startAge} years early × ${n.reduce}%)`:''}${n.years?`, for ${n.years} years`:' for life'}. Enter the full benefit in the dollars your firm states it in. The Pension compare on Overview shows other start ages.`:'Enter your firm\'s full benefit, the age it is unreduced, and the reduction for each year you take it early.';
+  $('w-f-pen-survivor').style.display=n.years?'none':'';
+  $('w-f-acc-pretax2').style.display=P.filing==='mfj'?'':'none';
+  $('ssHint1').textContent=`Your full retirement age is ${fraTxt(P.p1.birthYear)}. Find the monthly benefit for that age on your statement at ssa.gov, in today's dollars. Spousal and survivor benefits are added automatically.`;
+  const wi=P.assume.stateMode==='wi';
+  $('w-f-assume-wiConv').style.display=wi?'':'none';
+  for(const k of ['stateRate','stateDed','stateSS','stateRetEx','stateRetAge'])$('w-f-assume-'+k).style.display=wi?'none':'';
+  $('stHint').textContent=wi?"Uses 2026 Wisconsin law: brackets of 3.5% to 7.65%, the sliding standard deduction, $700 exemptions plus $250 at 65, no tax on Social Security, 30% of long-term gains excluded, and the 67+ retirement income subtraction ($24,000 each, $48,000 if you are both 67+). Whether a Roth conversion counts toward that subtraction isn't settled, so it is off unless you tick it. Wisconsin credits you would give up by taking the subtraction are not modeled.":"Enter today's dollars. Use your state's rate on your likely income, its standard deduction, and any pension or IRA exclusion it offers.";
+  $('ssHint2').textContent=`Full retirement age is ${fraTxt(P.p2.birthYear)}.`;
+}
+function renderEvents(){
+  const ev=cur().events;
+  $('evs').innerHTML=ev.map((e,i)=>`<div class="ev">
+    <label class="vh" for="ev-${i}-year">Year</label><input id="ev-${i}-year" data-e="${i}" data-k="year" inputmode="numeric" value="${esc(e.year)}">
+    <label class="vh" for="ev-${i}-label">What</label><input id="ev-${i}-label" data-e="${i}" data-k="label" value="${esc(e.label)}">
+    <label class="vh" for="ev-${i}-amount">Amount</label><input id="ev-${i}-amount" data-e="${i}" data-k="amount" inputmode="decimal" value="${esc(fmtNum(e.amount))}">
+    <button type="button" data-rm="${i}" aria-label="Remove event">✕</button></div>`).join('');
+}
+const num=s=>parseFloat(String(s).replace(/[^0-9.\-]/g,''));
+$('form').addEventListener('input',e=>{
+  const el=e.target,P=cur();
+  if(el.dataset.e!==undefined){const ev=P.events[+el.dataset.e],k=el.dataset.k;
+    if(k==='label')ev.label=el.value;else{const v=num(el.value);if(isNaN(v))return;ev[k]=v;}changed();return;}
+  const p=el.dataset.p;if(!p)return;const t=el.dataset.t;let v;
+  if(t==='text')v=el.value;else if(t==='chk')v=el.checked;else if(t==='sel')v=p==='conv.bracket'?+el.value:el.value;
+  else{v=num(el.value);if(isNaN(v))return;}
+  setP(P,p,v);
+  if(p==='filing'||p==='conv.mode'||p==='assume.stateMode'||p.startsWith('pen.')||/birthYear/.test(p))vis();
+  if(p==='name')renderPlanSel();
+  changed();
+});
+$('form').addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.tagName==='SELECT')e.target.dispatchEvent(new Event('input',{bubbles:true}));});
+$('form').addEventListener('focusout',e=>{const el=e.target;
+  if(el.dataset.t==='$')el.value=fmtNum(getP(cur(),el.dataset.p));
+  if(el.dataset.k==='amount')el.value=fmtNum(cur().events[+el.dataset.e]?.amount);});
+$('form').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='evAdd'){cur().events.push({year:cur().startYear+5,label:'',amount:-10000});renderEvents();changed();$('ev-'+(cur().events.length-1)+'-label').focus();}
+  else if(b.dataset.rm!==undefined){cur().events.splice(+b.dataset.rm,1);renderEvents();changed();}
+});
+
+/* ---------- plan picker, backup ---------- */
+function renderPlanSel(){$('planSel').innerHTML=S.plans.map(p=>`<option value="${esc(p.id)}"${p.id===S.cur?' selected':''}>${esc(p.name||'Untitled')}</option>`).join('');
+  $('bDel').disabled=S.plans.length<2;}
+$('planSel').addEventListener('change',e=>{S.cur=e.target.value;fillForm();changed();});
+$('bNew').addEventListener('click',()=>{const c=JSON.parse(JSON.stringify(cur()));c.id='p'+Math.random().toString(36).slice(2,9);c.name=(cur().name||'Plan')+' copy';
+  S.plans.push(c);S.cur=c.id;renderPlanSel();fillForm();changed();if(!matchMedia('(min-width:1000px)').matches)setTab('inputs');$('f-name').focus();});
+let delArm=0;
+$('bDel').addEventListener('click',()=>{if(S.plans.length<2)return;
+  if(Date.now()-delArm>4000){delArm=Date.now();$('bDel').textContent='Press again to delete';setTimeout(()=>{$('bDel').textContent='Delete';},4000);return;}
+  delArm=0;$('bDel').textContent='Delete';S.plans=S.plans.filter(p=>p.id!==S.cur);S.cur=S.plans[0].id;renderPlanSel();fillForm();changed();});
+$('bBackup').addEventListener('click',()=>{$('bkTxt').value=JSON.stringify({plans:S.plans,cur:S.cur},null,1);$('bkMsg').textContent='';$('ovl').classList.add('on');$('bkTxt').focus();});
+$('bkClose').addEventListener('click',()=>$('ovl').classList.remove('on'));
+$('ovl').addEventListener('keydown',e=>{if(e.key==='Escape')$('ovl').classList.remove('on');});
+$('bkCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('bkTxt').value);$('bkMsg').textContent='Copied.';}
+  catch(e){$('bkTxt').select();$('bkMsg').textContent='Select all the text and copy it yourself.';}});
+$('bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('bkTxt').value);const plans=j.plans||(j.p1?[j]:null);if(!plans?.length)throw 0;
+  adopt({plans,cur:j.cur||plans[0].id,savedAt:Date.now()});refreshAll();save();$('bkMsg').textContent='Loaded.';}
+  catch(e){$('bkMsg').textContent='That text is not a planner backup.';}});
+
+/* ---------- results ---------- */
+let compT;
+function schedule(){clearTimeout(compT);compT=setTimeout(compute,180);}
+function compute(){
+  const P=cur();
+  R={P,base:sim(P,null),mc:monteCarlo(P,400),strat:strategies(P),pen:penCompare(P)};
+  renderAll();
+}
+const isReal=()=>$('real').checked;
+const dv=(v,r)=>isReal()?v/r.f:v;
+function agesTxt(r){return r.ages.map((a,i)=>r.alive[i]?a:'–').join(' / ');}
+
+function renderAll(){
+  const {P,base,mc}=R, rows=base.rows; if(!rows.length)return;
+  $('sampleNote').textContent=P.sample?'Sample numbers. Put in your own under Inputs.':'';
+  const last=rows[rows.length-1], who=P.filing==='mfj'?`${P.p1.name||'You'} ${last.y-P.p1.birthYear}, ${P.p2.name||'Spouse'} ${last.y-P.p2.birthYear}`:`age ${last.y-P.p1.birthYear}`;
+  const hl=$('hl');
+  if(base.shortY===null){hl.textContent=`Lasts the whole plan`;hl.className='big';$('hk').textContent=`Through ${base.endY} (${who})`;}
+  else{hl.textContent=`Runs short in ${base.shortY}`;hl.className='big bad';$('hk').textContent=`${P.p1.name||'You'} would be ${base.shortY-P.p1.birthYear}`;}
+  $('hsub').textContent=`${Math.round(mc.succ*100)}% of ${mc.n} simulated markets last to the end (average return ${P.assume.ret}%, swing ${P.assume.stdev}%).`;
+  const ri=Math.max(0,Math.min(rows.length-1,P.p1.birthYear+P.p1.retireAge-1-P.startYear));
+  const rr=rows[ri], totTax=rows.reduce((a,r)=>a+dv(r.fed+r.st+r.irm,r),0), totConv=rows.reduce((a,r)=>a+dv(r.conv,r),0);
+  const figs=[[`Saved when ${P.p1.name==='You'?'you retire':(P.p1.name||'you')+' retires'} (${rr.y+1})`,fmtK(dv(rr.nw,rr))],
+    ['Income tax over the plan, incl. IRMAA',fmtK(totTax)],
+    ['Left at the end, after tax (today\'s $)',fmtK(base.estate)],
+    ['Typical end balance in simulations',fmtK(isReal()?mc.p50[mc.p50.length-1]:mc.p50[mc.p50.length-1]*last.f)],
+    ['Roth conversions in this plan',totConv?fmtK(totConv):'None']];
+  $('figs').innerHTML=figs.map(([k,v])=>`<div class="strip"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+  renderPen();renderRoth();renderTable();drawAll();
+}
+
+function renderPen(){
+  const pc=R.pen, box=$('penBox');
+  if(!pc){box.innerHTML='';return;}
+  const best=pc.find(x=>x.best), mine=pc.find(x=>x.mine), mx=Math.max(...pc.map(x=>x.estate),1);
+  const head=mine&&best!==mine?`Starting your firm benefit at ${best.a} leaves about ${fmtK(best.estate-mine.estate)} more than at ${mine.a}`:
+    `Starting your firm benefit at ${best.a} leaves the most after tax`;
+  box.innerHTML=`<h3>${esc(head)}</h3><p class="note">Each row runs the whole plan with the firm benefit starting at that age, reduced ${esc(R.P.pen.reduce)}% for each year before ${esc(R.P.pen.fullAge)}. Bars show what is left at the end after tax, in today's dollars.</p>
+  <div class="strat">${pc.map(x=>`<div class="srow${x.best?' best':''}${x.mine?' mine':''}">
+    <div class="nm">Start at ${x.a}${x.mine?' (current)':''}<small>${esc(fmtFull(x.annual))} a year${x.shortY?` · runs short ${x.shortY}`:''}</small></div>
+    <div class="track"><div class="fill" style="width:${Math.max(8,x.estate/mx*100)}%">${esc(fmtK(x.estate))}</div></div>
+    ${x.mine?'<span></span>':`<button type="button" data-pen="${x.a}">Use</button>`}</div>`).join('')}</div>`;
+}
+$('penBox').addEventListener('click',e=>{const b=e.target.closest('[data-pen]');if(!b)return;cur().pen.startAge=+b.dataset.pen;fillForm();changed();compute();});
+function renderRoth(){
+  const st=R.strat, best=st.find(s=>s.best), none=st[0], P=R.P;
+  const span=`ages ${P.conv.from}–${P.conv.to}`;
+  if(best===none){$('rothHl').textContent="Converting doesn't pay in this plan";$('rothSub').textContent=`Between ${span}, every strategy tried leaves less after tax than not converting.`;}
+  else{$('rothHl').textContent=`${best.l} from ${span}: about ${fmtK(best.estate-none.estate)} more after tax`;
+    $('rothSub').textContent=`Compared with not converting, it ${best.ltax<=none.ltax?'cuts':'raises'} lifetime income tax by ${fmtK(Math.abs(best.ltax-none.ltax))} and moves ${fmtK(best.conv)} into Roth (today's dollars).`;}
+  const mx=Math.max(...st.map(s=>s.estate),1);
+  $('strat').innerHTML=st.map((s,i)=>`<div class="srow${s.best?' best':''}${s.mine?' mine':''}">
+    <div class="nm">${esc(s.l)}${s.mine?' (current)':''}<small>Tax ${esc(fmtK(s.ltax))} · converts ${esc(fmtK(s.conv))}${s.shortY?` · runs short ${s.shortY}`:''}</small></div>
+    <div class="track"><div class="fill" style="width:${Math.max(8,s.estate/mx*100)}%">${esc(fmtK(s.estate))}</div></div>
+    ${s.mine?'<span></span>':`<button type="button" data-use="${i}">Use</button>`}</div>`).join('');
+}
+$('strat').addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;const s=R.strat[+b.dataset.use];
+  Object.assign(cur().conv,s.c);fillForm();changed();compute();});
+
+function renderTable(){
+  const rows=R.base.rows, P=R.P, rY=P.p1.birthYear+P.p1.retireAge;
+  const cols=['Year','Ages','Salary','Social Security','Pension','RMD','Roth conversion','From savings','Spending','Income tax','Early penalty','IRMAA','Bracket','Pre-tax','Roth','Brokerage + cash','Net worth'];
+  $('tbl').innerHTML=`<thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.short?'short':''}${r.y===rY?' ret':''}">
+    <td>${r.y}</td><td>${agesTxt(r)}</td><td>${fmtFull(dv(r.wages,r))}</td><td>${fmtFull(dv(r.ss,r))}</td><td>${fmtFull(dv(r.pen,r))}</td>
+    <td>${fmtFull(dv(r.rmd,r))}</td><td>${fmtFull(dv(r.conv,r))}</td><td>${fmtFull(dv(r.wd,r))}${r.short?' (short '+fmtK(dv(r.short,r))+')':''}</td>
+    <td>${fmtFull(dv(r.spend,r))}</td><td>${fmtFull(dv(r.fed-r.p10+r.st,r))}</td><td>${fmtFull(dv(r.p10,r))}</td><td>${fmtFull(dv(r.irm,r))}</td><td>${Math.round(r.marg*100)}%</td>
+    <td>${fmtFull(dv(r.pre,r))}</td><td>${fmtFull(dv(r.roth,r))}</td><td>${fmtFull(dv(r.tx+r.cash,r))}</td><td>${fmtFull(dv(r.nw,r))}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------- charts ---------- */
+const NS='http://www.w3.org/2000/svg';
+function ticks(mx){const raw=mx/4,p=10**Math.floor(Math.log10(raw||1)),s=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw)||p*10;return [0,s,2*s,3*s,4*s].filter(v=>v<=mx*1.02);}
+function frame(svg,hMin,hMax,ratio){const W=svg.clientWidth;if(!W)return null;const H=Math.round(Math.max(hMin,Math.min(hMax,W*ratio)));
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);return {W,H};}
+function axes(o){ // o: W,H,L,Rr,T,B,mx,rows,x
+  let s='';const {W,H,L,Rr,T,B,mx,rows,x}=o, y=v=>T+(H-T-B)*(1-v/mx);
+  for(const v of ticks(mx)){s+=`<line class="grid" x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmtK(v)}</text>`;}
+  const n=rows.length, per=(W-L-Rr)/Math.max(1,n), step=[5,10,20].find(k=>per*k>=78)||20;
+  rows.forEach((r,i)=>{if(r.y%step===0&&x(i)<W-Rr-10&&x(i)>L+10)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${r.y} · ${r.y-R.P.p1.birthYear}</text>`;});
+  return {s,y};
+}
+function drawBal(){
+  const svg=$('cBal'),fr=frame(svg,240,400,.48);if(!fr||!R)return;const {W,H}=fr;
+  const rows=R.base.rows,n=rows.length,mc=R.mc;
+  const K=[['pre','Pre-tax','var(--c-pre)','var(--bg)'],['tx','Brokerage','var(--c-tx)','var(--bg)'],['roth','Roth','var(--c-roth)','#fff'],['cash','Cash','var(--c-cash)','var(--ink)']];
+  const val=(r,k)=>Math.max(0,dv(r[k],r));
+  const mcv=(arr,i)=>isReal()?arr[i]:arr[i]*rows[i].f;
+  const tot=rows.map(r=>K.reduce((a,[k])=>a+val(r,k),0));
+  const mx=Math.max(...tot,...rows.map((r,i)=>mcv(mc.p50,i)),1)*1.12;
+  const L=52,Rr=12,T=10,B=26,x=i=>L+(W-L-Rr)*(n<2?0:i/(n-1));
+  const ax=axes({W,H,L,Rr,T,B,mx,rows,x}),y=ax.y;
+  let s=ax.s,cum=rows.map(()=>0),labels='';
+  for(const [k,lab,col,tc] of K){
+    const lo=cum.slice(),hi=cum.map((c,i)=>c+val(rows[i],k));
+    s+=`<path fill="${col}" d="M${rows.map((_,i)=>`${x(i)},${y(Math.min(hi[i],mx))}`).join('L')}L${rows.map((_,i)=>`${x(n-1-i)},${y(Math.min(lo[n-1-i],mx))}`).join('L')}Z"/>`;
+    let bi=0,bt=0;hi.forEach((h,i)=>{const th=y(lo[i])-y(Math.min(h,mx));if(th>bt&&i>1&&i<n-4){bt=th;bi=i;}});
+    if(bt>18)labels+=`<text class="lab" x="${x(bi)}" y="${(y(lo[bi])+y(Math.min(hi[bi],mx)))/2+4}" text-anchor="middle" style="fill:${tc}">${lab}</text>`;
+    cum=hi;
+  }
+  const line=(arr,cls)=>`<path fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="${cls}" d="M${rows.map((_,i)=>`${x(i)},${y(Math.min(mcv(arr,i),mx))}`).join('L')}"/>`;
+  s+=line(mc.p10,'5 4')+line(mc.p90,'2 3');
+  const p90end=Math.min(mcv(mc.p90,n-1),mx), p10end=mcv(mc.p10,n-1);
+  s+=labels;
+  s+=`<text x="${W-Rr}" y="${y(p90end)-6}" text-anchor="end" style="fill:var(--ink)">Good markets</text>`;
+  s+=`<text x="${W-Rr}" y="${Math.min(H-B-4,y(p10end)+16)}" text-anchor="end" style="fill:var(--ink)">Bad markets</text>`;
+  const P=R.P,ri=P.p1.birthYear+P.p1.retireAge-P.startYear;
+  if(ri>0&&ri<n){s+=`<line x1="${x(ri)}" x2="${x(ri)}" y1="${T}" y2="${H-B}" stroke="var(--red)" stroke-width="2"/><text x="${x(ri)+6}" y="${T+12}" style="fill:var(--red);font-weight:600">${esc(P.p1.name==='You'?'You retire':(P.p1.name||'You')+' retires')}</text>`;}
+  if(R.base.shortY!==null){const si=R.base.shortY-P.startYear;s+=`<line x1="${x(si)}" x2="${x(si)}" y1="${T}" y2="${H-B}" stroke="var(--red)" stroke-dasharray="3 3"/><text x="${x(si)-6}" y="${T+28}" text-anchor="end" style="fill:var(--red);font-weight:600">Runs short</text>`;}
+  svg.innerHTML=s;
+}
+function drawFlow(){
+  const svg=$('cFlow'),fr=frame(svg,200,320,.36);if(!fr||!R)return;const {W,H}=fr;
+  const rows=R.base.rows,n=rows.length;
+  const K=[['wages','Salary','var(--c-pre)'],['ss','Social Security','var(--c-tx)'],['pen','Pension','var(--c-cash)'],['rmd','RMD','var(--ink)'],['wd','From savings','var(--c-roth)']];
+  const v=(r,k)=>Math.max(0,dv(k==='wages'?r.wages-r.fica:k==='wd'?r.wd+r.evIn:r[k],r));
+  const tot=rows.map(r=>K.reduce((a,[k])=>a+v(r,k),0)), mx=Math.max(...tot,1)*1.1;
+  const L=52,Rr=12,T=10,B=26,bw=(W-L-Rr)/n,x=i=>L+bw*(i+.5);
+  const ax=axes({W,H,L,Rr,T,B,mx,rows,x}),y=ax.y;let s=ax.s;
+  rows.forEach((r,i)=>{let c=0;for(const [k,,col] of K){const h=v(r,k);if(h>0){s+=`<rect x="${x(i)-bw*.4}" width="${bw*.8}" y="${y(c+h)}" height="${y(c)-y(c+h)}" fill="${col}"/>`;c+=h;}}
+    const sp=dv(r.spend,r);s+=`<line x1="${x(i)-bw/2}" x2="${x(i)+bw/2}" y1="${y(sp)}" y2="${y(sp)}" stroke="var(--red)" stroke-width="2"/>`;});
+  svg.innerHTML=s;
+}
+function drawTax(){
+  const svg=$('cTax'),fr=frame(svg,220,340,.4);if(!fr||!R)return;const {W,H}=fr;
+  const rows=R.base.rows,n=rows.length,rates=[.12,.22,.24,.32];
+  const top=(r,rate)=>dv(bracketTop(r.fs,rate)*r.ix,r);
+  const mx=Math.max(...rows.map(r=>dv(r.oti,r)),...rows.map(r=>top(r,.22)))*1.12;
+  const L=52,Rr=40,T=10,B=26,bw=(W-L-Rr)/n,x=i=>L+bw*(i+.5);
+  const ax=axes({W,H,L,Rr,T,B,mx,rows,x}),y=ax.y;let s=ax.s;
+  rows.forEach((r,i)=>{const o=dv(r.oti,r),c=Math.min(o,dv(r.conv,r));
+    s+=`<rect x="${x(i)-bw*.4}" width="${bw*.8}" y="${y(o-c)}" height="${y(0)-y(o-c)}" fill="var(--c-tx)"/>`;
+    if(c>0)s+=`<rect x="${x(i)-bw*.4}" width="${bw*.8}" y="${y(o)}" height="${y(o-c)-y(o)}" fill="var(--red)"/>`;});
+  for(const rt of rates){if(top(rows[0],rt)>mx)continue;
+    s+=`<path fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="4 3" d="M${rows.map((r,i)=>`${x(i)-bw/2},${y(Math.min(mx,top(r,rt)))}H${x(i)+bw/2}`).join('L')}"/>`;
+    s+=`<text x="${W-Rr+4}" y="${y(Math.min(mx,top(rows[n-1],rt)))+4}" style="fill:var(--ink)">${Math.round(rt*100)}%</text>`;}
+  s+=`<rect x="${L+8}" y="${T+6}" width="12" height="12" fill="var(--red)"/><text x="${L+24}" y="${T+16}" style="fill:var(--ink)">Roth conversion</text>`;
+  s+=`<rect x="${L+150}" y="${T+6}" width="12" height="12" fill="var(--c-tx)"/><text x="${L+166}" y="${T+16}" style="fill:var(--ink)">Other taxable income</text>`;
+  svg.innerHTML=s;
+}
+function drawAll(){if(!R)return;drawBal();drawFlow();drawTax();}
+const ro=new ResizeObserver(()=>drawAll());ro.observe($('main'));
+$('real').addEventListener('change',()=>{if(R)renderAll();});
+
+/* ---------- tabs ---------- */
+const wide=matchMedia('(min-width:1000px)');
+function setTab(t){if(t==='inputs'&&wide.matches)t='overview';document.body.dataset.tab=t;
+  for(const b of $('tabs').children)b.setAttribute('aria-selected',String(b.dataset.t===t));
+  requestAnimationFrame(drawAll);}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTab(b.dataset.t);window.scrollTo(0,0);}});
+wide.addEventListener('change',()=>setTab(document.body.dataset.tab));
+
+function refreshAll(){renderPlanSel();fillForm();compute();}
+
+/* ---------- start ---------- */
+function start(d){
+  const x=d?.S||loadLocal();
+  if(x?.plans?.length)adopt(x);else{const p=DEF();S={plans:[p],cur:p.id,savedAt:0};}
+  buildForm();refreshAll();setTab('overview');
+  status('Saved on this device');
+  connectDb();
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
